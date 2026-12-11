@@ -58,6 +58,19 @@ Motivation: ALC's BlueROV seed carries 742 stale global META entries from librar
 that load every member fail on them. Root cause in the engine (`removeLibraryRelations` typo) is
 tracked upstream in webgme-engine.
 
+**Large projects — read-only commands past the core node cache (F51)** — `review` (branch `feature/F51-large-project-walk`)
+
+| ID | Feature | Status | Review |
+|----|---------|--------|--------|
+| F51 | `tree seed` / `library list` load children instead of `core.getChild` | `review` | `webdot tree seed --webgmex <BlueROV.webgmex>` (6805 nodes) · `webdot library list --webgmex <BlueROV.webgmex>` · `npm test` — `large-project.test.js` |
+
+Motivation: both commands failed on ALC's BlueROV seed with `Parameter 'node' is not a valid node.`
+The cause was not the stale references F50 reports: the engine ages cached nodes on every
+cache-missing `core.getChild` (coretree `MAX_TICKS` 2000, `MAX_AGE` 3), so after ~6000 loads
+`getChild` hands back nodes whose data was never loaded. The walks now use `core.loadChildren`
+(sibling order still from `getChildrenRelids`). No read-only command loads pointer targets or
+set members, so the stale entries need no special handling there; `webdot check` reports them.
+
 **Phase 9 — MetaLang authoring** — `done` (merged to `main` 2026-07-24, branch `feature/phase9-metalang`)
 
 | ID | Feature | Status | Review |

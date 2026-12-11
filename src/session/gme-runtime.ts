@@ -89,6 +89,8 @@ export interface GmeCore {
   setPointerMetaLimits?: (node: GmeNode, name: string, min: number, max: number) => void;
   getChildrenRelids: (node: GmeNode) => string[];
   getChild: (node: GmeNode, relid: string) => GmeNode | null;
+  /** Prefer over getChild when walking a loaded tree: getChild only sees cached nodes. */
+  loadChildren: (node: GmeNode) => Promise<GmeNode[]>;
   persist: (node: GmeNode) => { rootHash: string; objects: unknown };
   /** Library / namespace APIs (present on webgme-engine core). */
   getLibraryNames?: (root: GmeNode) => string[];

@@ -56,15 +56,34 @@ function sortChildNodes(core: GmeCore, children: GmeNode[]): GmeNode[] {
   return libs.concat(rest);
 }
 
-function walkDepthFirst(core: GmeCore, node: GmeNode, rows: SeedNodeRow[]): void {
-  rows.push(toRow(core, node));
-  const children: GmeNode[] = [];
+/**
+ * Children in `getChildrenRelids` order, loaded through the core.
+ *
+ * Do not use the synchronous `core.getChild` here: the engine evicts cached nodes after a few
+ * thousand loads (coretree MAX_TICKS / MAX_AGE), so on a large project (ALC's BlueROV, ~6800
+ * nodes) `getChild` returns nodes whose data was never loaded, and the next core call fails
+ * with "Parameter 'node' is not a valid node." even right after `loadSubTree`.
+ */
+export async function loadChildrenInOrder(core: GmeCore, node: GmeNode): Promise<GmeNode[]> {
+  const loaded = await core.loadChildren(node);
+  const byRelid = new Map<string, GmeNode>();
+  for (const child of loaded) byRelid.set(relidFromPath(core.getPath(child)), child);
+  const ordered: GmeNode[] = [];
   for (const relid of core.getChildrenRelids(node)) {
-    const child = core.getChild(node, relid);
-    if (child) children.push(child);
+    const child = byRelid.get(relid);
+    if (child) {
+      ordered.push(child);
+      byRelid.delete(relid);
+    }
   }
+  return ordered.concat([...byRelid.values()]);
+}
+
+async function walkDepthFirst(core: GmeCore, node: GmeNode, rows: SeedNodeRow[]): Promise<void> {
+  rows.push(toRow(core, node));
+  const children = await loadChildrenInOrder(core, node);
   for (const child of sortChildNodes(core, children)) {
-    walkDepthFirst(core, child, rows);
+    await walkDepthFirst(core, child, rows);
   }
 }
 
@@ -106,9 +125,8 @@ export async function collectSeedNodes(
     throw new Error('Node path does not exist: "' + (options.at ?? "") + '"');
   }
 
-  await core.loadSubTree(start);
   const rows: SeedNodeRow[] = [];
-  walkDepthFirst(core, start, rows);
+  await walkDepthFirst(core, start, rows);
   return rows;
 }
 

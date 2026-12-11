@@ -105,11 +105,25 @@ async function persistAndExport(
     : String(committed.commitHash);
 }
 
-export function listLibrariesFromContext(ctx: LoadedSeedContext): LibraryListResult {
+export async function listLibrariesFromContext(
+  ctx: LoadedSeedContext,
+): Promise<LibraryListResult> {
   const names =
     typeof ctx.core.getLibraryNames === "function"
       ? ctx.core.getLibraryNames(ctx.rootNode)
       : [];
+  // Load the root's children instead of core.getChild: getChild only sees cached nodes, and on
+  // large projects the engine has evicted them (see loadChildrenInOrder in seed-tree.ts).
+  const libraryRoots = new Map<string, string>();
+  if (typeof ctx.core.isLibraryRoot === "function") {
+    for (const child of await ctx.core.loadChildren(ctx.rootNode)) {
+      if (!ctx.core.isLibraryRoot(child)) continue;
+      const n = ctx.core.getAttribute(child, "name");
+      if (typeof n === "string" && !libraryRoots.has(n)) {
+        libraryRoots.set(n, ctx.core.getPath(child));
+      }
+    }
+  }
   const libraries: LibraryListEntry[] = names
     .slice()
     .sort((a, b) => a.localeCompare(b))
@@ -118,20 +132,7 @@ export function listLibrariesFromContext(ctx: LoadedSeedContext): LibraryListRes
         typeof ctx.core.getLibraryInfo === "function"
           ? ctx.core.getLibraryInfo(ctx.rootNode, name)
           : null;
-      // Library root path is not always exposed; leave null unless we find a library root child.
-      let libPath: string | null = null;
-      for (const relid of ctx.core.getChildrenRelids(ctx.rootNode)) {
-        const child = ctx.core.getChild(ctx.rootNode, relid);
-        if (!child) continue;
-        if (typeof ctx.core.isLibraryRoot === "function" && ctx.core.isLibraryRoot(child)) {
-          const n = ctx.core.getAttribute(child, "name");
-          if (n === name) {
-            libPath = ctx.core.getPath(child);
-            break;
-          }
-        }
-      }
-      return { name, path: libPath, info };
+      return { name, path: libraryRoots.get(name) ?? null, info };
     });
   return { webgmex: ctx.webgmexPath, libraries };
 }
