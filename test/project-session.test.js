@@ -159,3 +159,28 @@ test("runSeedTreeCommand and runSeedMetaCommand", async () => {
   assert.deepEqual(meta.libraries, []);
   assert.equal(typeof meta.metaAspectSet[0].fullyQualifiedName, "string");
 });
+
+function row(path, name) {
+  return { path, name, metaType: null, isMeta: false };
+}
+
+test("renderSeedTree draws an --at subtree that starts below depth 1", () => {
+  const rows = [row("/2/0", "Folder"), row("/2/0/G", "First"), row("/2/0/x", "Last"), row("/2/0/x/U", "Deep")];
+  const lines = renderSeedTree("S", "S.webgmex", rows, { format: "tree" }).split("\n");
+  assert.deepEqual(lines.slice(1), [
+    "└─ 0  Folder  /2/0",
+    "   ├─ G  First  /2/0/G",
+    "   └─ x  Last  /2/0/x",
+    "      └─ U  Deep  /2/0/x/U",
+  ]);
+});
+
+test("renderSeedTree draws --select paths from different depths as top-level entries", () => {
+  const rows = [row("/2/0/G", "Deep"), row("/Y", "Lib"), row("/Y/8", "Child")];
+  const lines = renderSeedTree("S", "S.webgmex", rows, { format: "tree" }).split("\n");
+  assert.deepEqual(lines.slice(1), [
+    "├─ G  Deep  /2/0/G",
+    "└─ Y  Lib  /Y",
+    "   └─ 8  Child  /Y/8",
+  ]);
+});

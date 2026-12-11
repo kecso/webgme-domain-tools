@@ -58,6 +58,17 @@ Motivation: ALC's BlueROV seed carries 742 stale global META entries from librar
 that load every member fail on them. Root cause in the engine (`removeLibraryRelations` typo) is
 tracked upstream in webgme-engine.
 
+**Tree rendering — subtrees below depth 1 (F52)** — `review` (branch `feature/F52-tree-at-depth`)
+
+| ID | Feature | Status | Review |
+|----|---------|--------|--------|
+| F52 | `tree seed --at <path>` / `select` rows below depth 1 | `review` | `webdot tree seed --webgmex <BlueROV.webgmex> --at /2/0` · `npm test` — `project-session.test.js` (`renderSeedTree draws …`) |
+
+Before: `--at` on a node deeper than depth 1 printed only the header, because the renderer started
+only from children of the project root. Now every row whose parent is not listed is drawn as a
+top-level entry (the `--at` node, or each `select` path), and the renderer indexes rows by
+parent instead of searching the list for each node.
+
 **Large projects — read-only commands past the core node cache (F51)** — `done` (merged to `main` 2026-12-11, PR #10)
 
 | ID | Feature | Status | Review |
