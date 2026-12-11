@@ -190,6 +190,36 @@ Project source: `--seed` / `--webgmex` `[default: open session]`.
 
 ---
 
+## `check`
+
+Finds stored references whose target node does not exist, and with `--fix` removes them. WebGME
+stores pointers, set members (the global META set included) and META rule targets as paths. Normal
+edits clean these up when a node is deleted, but some operations leave them behind, such as a
+library update on webgme-engine 2.32.0 or earlier. The engine skips such entries silently; tools
+that load every target (exporters, generators) fail on them.
+
+| Flag | Meaning |
+|------|---------|
+| `--seed <name>` / `--webgmex <path>` | Project to check (`--webgmex` relative to shell cwd) |
+| `--branch <name>` | Branch to check `[default: the file's default branch]` |
+| `--fix` | Remove the stale references the host can edit, commit (`removes N stale reference(s)`), write the file |
+| `--out <path>` | With `--fix`: write the cleaned project here `[default: overwrite the input]` |
+| `--format <fmt>` | `text` or `json` `[default: text]` |
+
+Checked: own set members (including `MetaAspectSet` and META sheet sets), mixins, pointers, children /
+pointer / aspect META targets. References held by nodes inside a library are reported as
+`[in library, not fixable here]`; fix them in the library project and update the library.
+
+Exit codes: `0` none found (with `--fix`: none left that the host can edit), `1` found (with
+`--fix`: some are inside a library), `2` ambiguous `--seed`.
+
+```bash
+webdot check --webgmex model.webgmex
+webdot check --webgmex model.webgmex --fix --out model.clean.webgmex
+```
+
+---
+
 ## See also
 
 - [Tutorials](tutorials/README.md) — copy-paste scenarios

@@ -16,6 +16,7 @@ import {
   runLibraryUpdate,
   formatLibraryList,
 } from "./commands/library.js";
+import { formatStaleReport, runStaleCheck, runStaleFix } from "./commands/check.js";
 import { loadSetupCatalog } from "./catalog/setup-catalog.js";
 import { primaryWebgmexPath, resolveSeedSelection } from "./session/seed-resolution.js";
 import {
@@ -604,6 +605,79 @@ until you run session save. Use session open / session status to manage state.
         process.exit(1);
       }
     });
+
+  program
+    .command("check")
+    .description(
+      "Find stored references whose target node does not exist (set members, META set, pointers, META rules); --fix removes them",
+    )
+    .option("--seed <name>", "Seed from webgme-setup.json")
+    .option("--webgmex <path>", "Direct .webgmex path (relative to shell cwd)")
+    .option("--branch <name>", "Branch to check [default: the file's default branch]")
+    .option("--fix", "Remove the stale references the host can edit, commit, and write the file")
+    .option("--out <path>", "With --fix: write the cleaned project here [default: overwrite the input]")
+    .option("--format <fmt>", "text | json [default: text]")
+    .addHelpText(
+      "after",
+      `
+Exit codes:
+  0  no stale references (with --fix: none left that the host can edit)
+  1  stale references found (with --fix: some are inside a library and were left)
+  2  ambiguous --seed
+
+Examples:
+  webdot check --webgmex model.webgmex
+  webdot check --webgmex model.webgmex --fix --out model.clean.webgmex`,
+    )
+    .action(
+      (
+        opts: {
+          seed?: string;
+          webgmex?: string;
+          branch?: string;
+          fix?: boolean;
+          out?: string;
+          format?: string;
+        },
+        cmd,
+      ) => {
+        try {
+          const format = opts.format ?? "text";
+          if (format !== "text" && format !== "json") {
+            throw new Error('--format must be "text" or "json"');
+          }
+          if (opts.out && !opts.fix) {
+            throw new Error("--out is only used with --fix");
+          }
+          const cwd = libraryProjectCwd(cmd);
+          const webgmex = resolveLibraryHostWebgmex(cwd, opts);
+          void runCli(async () => {
+            const result = opts.fix
+              ? await runStaleFix({
+                  webgmex,
+                  cwd,
+                  branchName: opts.branch,
+                  out: opts.out ? path.resolve(executionCwd(), opts.out) : undefined,
+                })
+              : await runStaleCheck({ webgmex, cwd, branchName: opts.branch });
+            const left = opts.fix
+              ? result.stale.filter((ref) => !ref.fixable).length
+              : result.stale.length;
+            if (left > 0) process.exitCode = 1;
+            return format === "json"
+              ? JSON.stringify(result, null, 2)
+              : formatStaleReport(result);
+          });
+        } catch (err) {
+          if (err instanceof AmbiguousSeedError) {
+            console.error(err.message);
+            process.exit(2);
+          }
+          console.error(err instanceof Error ? err.message : err);
+          process.exit(1);
+        }
+      },
+    );
 
   const sessionCmd = program.command("session").description("Stateful project session (workspace file)");
 
