@@ -180,27 +180,22 @@ function renderTreeBodySimple(rows: SeedNodeRow[], verbose: boolean): string[] {
 
   const lines: string[] = [];
 
-  function walk(nodePath: string, depth: number, parentContinues: boolean[]): void {
-    const row = rows.find((r) => r.path === nodePath);
-    if (!row) return;
-
-    const siblings = childrenByParent.get(parentPath(nodePath)) ?? [];
-    const index = siblings.findIndex((s) => s.path === nodePath);
-    const isLast = index === siblings.length - 1;
-
+  function walk(row: SeedNodeRow, depth: number, isLast: boolean, parentContinues: boolean[]): void {
     lines.push(renderIndentedTreeLine(row, depth, isLast, parentContinues, verbose));
-
-    const children = childrenByParent.get(nodePath) ?? [];
+    const children = childrenByParent.get(row.path) ?? [];
     const nextContinues = [...parentContinues, !isLast];
-    for (const child of children) {
-      walk(child.path, depth + 1, nextContinues);
-    }
+    children.forEach((child, i) => {
+      walk(child, depth + 1, i === children.length - 1, nextContinues);
+    });
   }
 
-  const roots = childrenByParent.get("__root__") ?? [];
-  for (const root of roots) {
-    walk(root.path, pathDepth(root.path), []);
-  }
+  // Start from every row whose parent is not listed: the project root, the --at node (at any
+  // depth), or each --select path. They are drawn as top-level entries under the header.
+  const listed = new Set(rows.map((r) => r.path));
+  const roots = rows.filter((r) => r.path === "" || !listed.has(parentPath(r.path)));
+  roots.forEach((root, i) => {
+    walk(root, root.path ? 1 : 0, i === roots.length - 1, []);
+  });
 
   return lines;
 }
