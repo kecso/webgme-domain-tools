@@ -48,6 +48,16 @@ Non-blocking notes can be logged as backlog tasks ([Task template](.github/ISSUE
 
 **Review gate:** Package boundary + in-repo webdot dependency; LSP not required for first extract cut if deferred inside the package.
 
+**Project integrity — stale references (F50)** — `review` (branch `feature/F50-stale-references`)
+
+| ID | Feature | Status | Review |
+|----|---------|--------|--------|
+| F50 | `webdot check` — find / remove references to nodes that do not exist | `review` | `node test/fixtures/stale/make-fixture.mjs` (regenerates fixture; needs engine ≤ 2.32.0) · `webdot check --webgmex test/fixtures/stale/HostWithStaleRefs.webgmex` · `… --fix --out /tmp/clean.webgmex` · `npm test` — `check-command.test.js` |
+
+Motivation: ALC's BlueROV seed carries 742 stale global META entries from library updates; exporters
+that load every member fail on them. Root cause in the engine (`removeLibraryRelations` typo) is
+tracked upstream in webgme-engine.
+
 **Phase 9 — MetaLang authoring** — `done` (merged to `main` 2026-07-24, branch `feature/phase9-metalang`)
 
 | ID | Feature | Status | Review |
