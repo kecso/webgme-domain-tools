@@ -1,0 +1,7 @@
+{
+  "id": "PathPlugin",
+  "name": "PathPlugin",
+  "version": "0.1.0",
+  "description": "Fixture plugin that requires a module through the project's requirejsPaths",
+  "configStructure": []
+}

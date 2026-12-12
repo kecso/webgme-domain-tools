@@ -58,6 +58,19 @@ Motivation: ALC's BlueROV seed carries 742 stale global META entries from librar
 that load every member fail on them. Root cause in the engine (`removeLibraryRelations` typo) is
 tracked upstream in webgme-engine.
 
+**Plugin run — project `requirejsPaths` (F53)** — `review` (branch `feature/F53-project-requirejs-paths`)
+
+| ID | Feature | Status | Review |
+|----|---------|--------|--------|
+| F53 | `plugin run -C <project>` applies the project's own `requirejsPaths` | `review` | From `webgme-lean`: `webdot plugin run CheckWithLean --webgmex <BlueROV.webgmex> --at /2/k/h --set scope=Requirements_Model --dry-run` · `npm test` — `plugin-requirejs-paths.test.js` |
+
+Before: the plugin gmeConfig was webdot's own `config/gme-config.cjs` plus plugin base paths, so
+a plugin that requires a module mapped in the project's config (webgme-lean's
+`requirejsPaths['webgme-lean'] = './src/common'`) failed with `Tried loading "webgme-lean/…"`.
+Now `plugin run` reads `<project>/config` and takes only `requirejsPaths` from it, resolving
+relative entries against the project root; storage, auth and mongo settings are ignored and
+nothing is started. A project config that fails to load gives a warning and the run continues.
+
 **Tree rendering — subtrees below depth 1 (F52)** — `done` (merged to `main` 2026-12-11, PR #11)
 
 | ID | Feature | Status | Review |

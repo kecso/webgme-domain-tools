@@ -134,6 +134,10 @@ interface WebgmeImportBridge {
     cwd: string,
     extraBasePaths?: string[],
   ) => Record<string, unknown>;
+  withProjectRequireJsPaths: (
+    gmeConfig: Record<string, unknown>,
+    cwd: string,
+  ) => { gmeConfig: Record<string, unknown>; error?: string };
   registerRequireJsPaths: (gmeConfig: Record<string, unknown>) => void;
   executePlugin: (parameters: Record<string, unknown>) => Promise<{
     err: string | null;
@@ -241,6 +245,21 @@ export function loadGmeConfigForProject(
   const { bridge } = loadGmeRuntime();
   const gmeConfig = bridge.loadGmeConfig();
   return bridge.withProjectPluginPaths(gmeConfig, cwd, extraBasePaths);
+}
+
+/**
+ * Like loadGmeConfigForProject, plus the project's own `requirejsPaths` (from
+ * `<cwd>/config`, resolved against cwd) — what a plugin needs to load modules the
+ * project maps for requirejs, e.g. `webgme-lean/...`. `warning` is set when the
+ * project config exists but could not be loaded.
+ */
+export function loadPluginGmeConfigForProject(
+  cwd: string,
+  extraBasePaths?: string[],
+): { gmeConfig: Record<string, unknown>; warning?: string } {
+  const { bridge } = loadGmeRuntime();
+  const loaded = bridge.withProjectRequireJsPaths(loadGmeConfigForProject(cwd, extraBasePaths), cwd);
+  return loaded.error ? { gmeConfig: loaded.gmeConfig, warning: loaded.error } : { gmeConfig: loaded.gmeConfig };
 }
 
 export function registerProjectRequireJsPaths(
