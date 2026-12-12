@@ -4,7 +4,7 @@ import {
   loadNodeAt,
   openProjectSession,
 } from "../session/project-session.js";
-import { createSessionLogger, loadGmeConfigForProject, loadGmeRuntime, type SessionLogger } from "../session/gme-runtime.js";
+import { createSessionLogger, loadGmeRuntime, loadPluginGmeConfigForProject, type SessionLogger } from "../session/gme-runtime.js";
 import { resolvePluginConfig } from "./config.js";
 import { buildPluginInfoFromPath, loadPluginMetadataFromPath, renderPluginInfo } from "./metadata.js";
 import { buildPluginRunContext, formatPluginRunContext } from "./run-context.js";
@@ -123,7 +123,9 @@ export async function runPluginRunCommand(
         await loadNodeAt(context, nodePath);
       }
 
-      const gmeConfig = loadGmeConfigForProject(options.cwd, [pluginSource.basePath]);
+      const { gmeConfig, warning: configWarning } = loadPluginGmeConfigForProject(options.cwd, [
+        pluginSource.basePath,
+      ]);
       const { bridge } = loadGmeRuntime();
       // Resolve against the execution directory (sessionCwd), not project -C —
       // same rule as --plugin-dir. BlobRunPluginClient always does
@@ -160,6 +162,7 @@ export async function runPluginRunCommand(
 
       const serialized = serializePluginResult(execution.result as unknown as SerializedPluginResult);
       const warnings = artifactWarnings(serialized, artifactsOutAbs);
+      if (configWarning) warnings.unshift(configWarning);
       const success = serialized.success === true && !execution.err;
       // PluginBase.configure always records one baseline (SYNCED) commit; a real
       // model edit via self.save() adds at least one more.

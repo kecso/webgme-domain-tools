@@ -128,6 +128,47 @@ function withProjectPluginPaths(gmeConfig, cwd, extraBasePaths) {
   return gmeConfig;
 }
 
+/**
+ * Read `requirejsPaths` from the project's own gmeConfig (`<cwd>/config`, the module a
+ * webgme app loads with `require('./config')`). Only that field is used: storage, auth,
+ * server and mongo settings in the project config are ignored, and nothing is started.
+ * Relative values resolve against the project root, as webgme resolves them against the
+ * server's cwd. Returns `{ paths, error }`; a project without a config folder gives `{}`.
+ */
+function loadProjectRequireJsPaths(cwd) {
+  const configDir = path.join(cwd, "config");
+  let resolved;
+  try {
+    resolved = require.resolve(configDir);
+  } catch (e) {
+    return { paths: {} };
+  }
+  let projectConfig;
+  try {
+    projectConfig = require(resolved);
+  } catch (e) {
+    return {
+      paths: {},
+      error: "could not load project config " + resolved + ": " + (e && e.message ? e.message : e),
+    };
+  }
+  const source = (projectConfig && projectConfig.requirejsPaths) || {};
+  const toAbs = (p) => path.resolve(cwd, p);
+  const paths = {};
+  Object.keys(source).forEach((key) => {
+    const value = source[key];
+    if (typeof value === "string") paths[key] = toAbs(value);
+    else if (Array.isArray(value)) paths[key] = value.map(toAbs);
+  });
+  return { paths };
+}
+
+function withProjectRequireJsPaths(gmeConfig, cwd) {
+  const loaded = loadProjectRequireJsPaths(cwd);
+  gmeConfig.requirejsPaths = Object.assign({}, gmeConfig.requirejsPaths || {}, loaded.paths);
+  return { gmeConfig, error: loaded.error };
+}
+
 function registerRequireJsPaths(gmeConfig) {
   const webgme = require("webgme-engine");
   const engineSrc = path.join(path.dirname(require.resolve("webgme-engine/package.json")), "src");
@@ -335,6 +376,8 @@ module.exports = {
   createMemoryStorage,
   loadGmeConfig,
   withProjectPluginPaths,
+  loadProjectRequireJsPaths,
+  withProjectRequireJsPaths,
   registerRequireJsPaths,
   executePlugin,
   exportProjectToFile,

@@ -1,0 +1,14 @@
+{
+  "components": {
+    "plugins": {
+      "PathPlugin": {
+        "src": "src/plugins/PathPlugin"
+      }
+    },
+    "seeds": {}
+  },
+  "dependencies": {
+    "plugins": {},
+    "seeds": {}
+  }
+}
